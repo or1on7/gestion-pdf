@@ -1,0 +1,62 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gestion-pdf"
+version = "0.1.0"
+description = "Scan, recherche plein texte, classification par sujet et renommage de PDF — 100 % local"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "TBD" }
+dependencies = [
+    "pymupdf>=1.24",
+    "pytesseract>=0.3.13",
+    "PySide6>=6.7",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "pytest-qt>=4.4",
+    "ruff>=0.6",
+    "mypy>=1.11",
+    "pre-commit>=3.8",
+    "pyinstaller>=6.10",
+]
+# Modèle d'embeddings local pour la classification sémantique (hors-ligne)
+ml = ["sentence-transformers>=3.0"]
+
+[project.scripts]
+gestion-pdf = "gestion_pdf.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+
+[[tool.mypy.overrides]]
+module = ["pytesseract", "pymupdf", "PIL", "yaml"]
+ignore_missing_imports = true
+
+# Les adaptateurs GUI/infra suivent le même code, mais PySide6 et les libs
+# natives rendent le strict complet coûteux ; le domaine reste strict.
+[[tool.mypy.overrides]]
+module = ["gestion_pdf.gui.*", "gestion_pdf.infrastructure.*"]
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
+disallow_untyped_calls = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+qt_api = "pyside6"

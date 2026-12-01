@@ -1,0 +1,65 @@
+# Taxonomie des sujets par défaut de gestion-pdf.
+# Chaque sujet = liste de règles pondérées (mot-clé ou regex, poids 1-10).
+# Le score du document = somme des poids des règles déclenchées, normalisé.
+# Seuil de confiance configurable (config utilisateur) au-delà duquel le
+# label est retenu ; sinon le document est classé « incertain ».
+# Ce fichier est copié dans le profil utilisateur au premier lancement et
+# éditable : l'utilisateur peut ajouter ses propres sujets.
+
+version: 1
+
+topics:
+  facture:
+    label: "Facture"
+    rules:
+      - { pattern: 'facture', type: word, weight: 6 }
+      - { pattern: 'n°\s*(de\s+)?facture|numéro\s+de\s+facture|invoice\s*(number|no\.?)', type: regex, weight: 4 }
+      - { pattern: 'tva|taxe sur la valeur ajoutée', type: regex, weight: 3 }
+      - { pattern: 'iban|bic\b', type: regex, weight: 3 }
+      - { pattern: 'montant\s+(ht|ttc)|total\s+(ht|ttc)|net\s+à\s+payer', type: regex, weight: 3 }
+      - { pattern: '€|eur\b', type: regex, weight: 1 }
+
+  devis:
+    label: "Devis"
+    rules:
+      - { pattern: 'devis', type: word, weight: 6 }
+      - { pattern: 'n°\s*(de\s+)?devis|quotation', type: regex, weight: 4 }
+      - { pattern: 'validité|valable\s+(jusqu|au)|durée de validité', type: regex, weight: 3 }
+      - { pattern: 'montant\s+(ht|ttc)|total\s+(ht|ttc)|prix\s+estimatif', type: regex, weight: 3 }
+
+  memo:
+    label: "Mémo"
+    rules:
+      - { pattern: 'mémo|memo|note\s+interne|note\s+de\s+service', type: regex, weight: 6 }
+      - { pattern: 'à\s+l.?attention\s+de|destinataire|objet\s*:', type: regex, weight: 2 }
+
+  compte_rendu:
+    label: "Compte-rendu"
+    rules:
+      - { pattern: 'compte[- ]?rendu|pv\b|procès-verbal', type: regex, weight: 6 }
+      - { pattern: 'réunion|seance|séance', type: word, weight: 2 }
+      - { pattern: 'participants|présents|absents', type: regex, weight: 2 }
+      - { pattern: 'décisions|actions\s+à\s+suivre|décision\s+actée', type: regex, weight: 3 }
+
+  rapport:
+    label: "Rapport"
+    rules:
+      - { pattern: 'rapport', type: word, weight: 6 }
+      - { pattern: 'rapport\s+(annuel|d.?activité|d.?audit|mensuel|trimestriel|final)', type: regex, weight: 5 }
+      - { pattern: 'sommaire|table\s+des\s+matières|introduction|conclusion', type: regex, weight: 2 }
+      - { pattern: 'annexe', type: word, weight: 1 }
+
+  contrat:
+    label: "Contrat"
+    rules:
+      - { pattern: 'contrat', type: word, weight: 6 }
+      - { pattern: 'avenant|convention|accord\s+de\s+partenariat', type: regex, weight: 4 }
+      - { pattern: 'partie\s+(a|b)|les\s+soussignés|entre\s+les\s+soussignés', type: regex, weight: 3 }
+      - { pattern: 'article\s+\d+|clause', type: regex, weight: 3 }
+      - { pattern: 'signé\s+le|signature|fait\s+à', type: regex, weight: 2 }
+      - { pattern: 'cgv|cgu|conditions\s+générales', type: regex, weight: 3 }
+
+# Comportement si aucun sujet ne dépasse le seuil
+fallback:
+  label: "incertain"
+  min_confidence: 0.5   # score normalisé mini pour retenir un label (0..1)
