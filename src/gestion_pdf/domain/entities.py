@@ -41,6 +41,7 @@ class PdfDocument:
     created_meta: str | None = None
     modified_meta: str | None = None
     text_by_page: dict[int, str] = field(default_factory=dict)
+    thumbnail: bytes | None = None  # PNG de la 1ʳᵉ page (vignette)
 
     @property
     def full_text(self) -> str:

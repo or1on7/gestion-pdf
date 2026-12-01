@@ -102,6 +102,7 @@ class ScanService:
 
         doc.pages = extracted.pages
         doc.text_by_page = extracted.text_by_page
+        doc.thumbnail = extracted.thumbnail
         doc.encrypted = extracted.encrypted
         doc.title_meta = extracted.title_meta
         doc.author_meta = extracted.author_meta

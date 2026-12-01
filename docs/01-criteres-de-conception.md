@@ -293,6 +293,12 @@ lowercase = false
 
 **Flux renommage** : Sélection → *Proposer les renommages* → prévisualisation colorée (vert = ok, orange = conflit/suffixe, rouge = refusé) → *Simuler* (rapport) → *Appliquer* → confirmation → journal d'annulation alimenté.
 
+**État implémenté (v0.1.x, 01/12/2026)** : ✅ vignettes de la 1ʳᵉ page (stockées en BLOB
+SQLite, affichées dans la table et en grand format dans le panneau détail), ✅ filtres
+par sujet et par dossier (combos rechargés depuis l'index), ✅ export CSV des résultats
+de recherche et des propositions de renommage, ✅ champ de renommage pré-rempli à la
+sélection. Capture d'écran de validation : GUI rendue offscreen dans le conteneur.
+
 ---
 
 ## 10. Packaging AppImage — critères spécifiques

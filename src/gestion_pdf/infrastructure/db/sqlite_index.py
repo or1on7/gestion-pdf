@@ -21,7 +21,8 @@ CREATE TABLE IF NOT EXISTS documents (
   title_meta TEXT, author_meta TEXT, created_meta TEXT, modified_meta TEXT,
   encrypted INTEGER DEFAULT 0,
   ocr_done INTEGER DEFAULT 0,
-  status TEXT DEFAULT 'ok'
+  status TEXT DEFAULT 'ok',
+  thumbnail BLOB
 );
 CREATE VIRTUAL TABLE IF NOT EXISTS content USING fts5(
   path UNINDEXED, page UNINDEXED, text,
@@ -54,6 +55,10 @@ class SqliteIndex:
         self._conn.row_factory = sqlite3.Row
         self._conn.execute("PRAGMA journal_mode=WAL")
         self._conn.executescript(SCHEMA)
+        # migration : colonne thumbnail pour les index existants
+        cols = {r[1] for r in self._conn.execute("PRAGMA table_info(documents)")}
+        if "thumbnail" not in cols:
+            self._conn.execute("ALTER TABLE documents ADD COLUMN thumbnail BLOB")
         self._conn.commit()
 
     def close(self) -> None:
@@ -64,14 +69,16 @@ class SqliteIndex:
         with self._conn:
             self._conn.execute(
                 """INSERT INTO documents (path, sha256, size, mtime, pages, title_meta,
-                     author_meta, created_meta, modified_meta, encrypted, ocr_done, status)
-                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+                     author_meta, created_meta, modified_meta, encrypted, ocr_done,
+                     status, thumbnail)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
                    ON CONFLICT(path) DO UPDATE SET
                      sha256=excluded.sha256, size=excluded.size, mtime=excluded.mtime,
                      pages=excluded.pages, title_meta=excluded.title_meta,
                      author_meta=excluded.author_meta, created_meta=excluded.created_meta,
                      modified_meta=excluded.modified_meta, encrypted=excluded.encrypted,
-                     ocr_done=excluded.ocr_done, status=excluded.status""",
+                     ocr_done=excluded.ocr_done, status=excluded.status,
+                     thumbnail=excluded.thumbnail""",
                 (
                     str(doc.path),
                     doc.sha256,
@@ -85,6 +92,7 @@ class SqliteIndex:
                     int(doc.encrypted),
                     int(doc.ocr_done),
                     doc.status.value,
+                    doc.thumbnail,
                 ),
             )
             self._conn.execute("DELETE FROM content WHERE path=?", (str(doc.path),))
@@ -123,6 +131,7 @@ class SqliteIndex:
                 created_meta=row["created_meta"],
                 modified_meta=row["modified_meta"],
                 text_by_page=texts,
+                thumbnail=row["thumbnail"],
             )
 
     def file_hash(self, path: Path) -> str | None:
@@ -136,6 +145,16 @@ class SqliteIndex:
             "SELECT 1 FROM content WHERE path=? LIMIT 1", (str(path),)
         ).fetchone()
         return row is not None
+
+    def get_thumbnail(self, path: Path) -> bytes | None:
+        row = self._conn.execute(
+            "SELECT thumbnail FROM documents WHERE path=?", (str(path),)
+        ).fetchone()
+        return row["thumbnail"] if row else None
+
+    def list_topics(self) -> list[str]:
+        rows = self._conn.execute("SELECT DISTINCT label FROM topics ORDER BY label")
+        return [r["label"] for r in rows]
 
     # -- recherche ---------------------------------------------------------
     def search(self, query: str, limit: int = 200) -> list[SearchHit]:
