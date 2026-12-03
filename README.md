@@ -23,6 +23,8 @@ scripts/dev-shell.sh        # shell interactif dans le conteneur (image construi
 scripts/test.sh             # pytest (GUI headless via xvfb) dans le conteneur
 scripts/lint.sh             # ruff + mypy dans le conteneur
 scripts/build-appimage.sh   # produit dist/gestion-pdf-x86_64.AppImage (+ .sha256)
+scripts/check-image-freshness.sh          # vérifie si l'image de dev est à jour
+scripts/check-image-freshness.sh --update # met à jour l'image si obsolète
 ```
 
 L'image (`Containerfile`, Ubuntu 24.04) embarque Python 3.12, PyMuPDF, Tesseract
