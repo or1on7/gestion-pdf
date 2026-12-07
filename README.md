@@ -38,7 +38,13 @@ L'image (`Containerfile`, Ubuntu 24.04) embarque Python 3.12, PyMuPDF, Tesseract
 | Linux | `gestion-pdf-x86_64.AppImage` (188 Mo, autonome) | `scripts/build-appimage.sh` (conteneur Podman) | ✅ construit et smoke-testé |
 | Windows | `gestion-pdf-windows-x64.zip` (portable) | `scripts/build-windows-zip.sh` **sur Windows** (PyInstaller ne se cross-compile pas depuis Linux) | ✅ spec prêt, build CI `windows-latest` |
 
-CI : `.github/workflows/build.yml` (job Linux/Podman + job Windows).
+CI : `.github/workflows/build.yml` :
+- à chaque **push/PR** : tests + lint + build, artefacts téléchargeables (AppImage + ZIP Windows) ;
+- à chaque **tag `v*`** : release GitHub automatique avec `gestion-pdf-x86_64.AppImage`,
+  `gestion-pdf-windows-x64.zip` et leurs `.sha256` (le ZIP Windows embarque Tesseract).
+
+Le ZIP Windows est construit sur un runner `windows-latest` (PyInstaller ne se
+cross-compile pas depuis Linux). Voir `docs/04-workflow-git-github.md` §5.
 
 ## Utilisation (une fois packagé)
 
