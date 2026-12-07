@@ -7,3 +7,5 @@ dist/
 build/
 *.egg-info/
 .venv/
+packaging/appimage/AppDir/
+packaging/appimage/AppDir
