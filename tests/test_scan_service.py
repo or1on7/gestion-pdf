@@ -11,7 +11,6 @@ from gestion_pdf.config import default_topics_path
 from gestion_pdf.infrastructure.classifier.rules_classifier import RulesClassifier
 from gestion_pdf.infrastructure.db.sqlite_index import SqliteIndex
 from gestion_pdf.infrastructure.fs.crawler import FileCrawlerImpl
-from gestion_pdf.infrastructure.ocr.tesseract_ocr import TesseractOcr
 from gestion_pdf.infrastructure.pdf.mupdf_extractor import MupdfExtractor
 
 
@@ -21,9 +20,7 @@ def test_scan_then_search_and_classify(pdf_tree: Path, tmp_path: Path) -> None:
     scan = ScanService(
         crawler=FileCrawlerImpl(),
         extractor=MupdfExtractor(),
-        ocr=TesseractOcr(),
         index=index,
-        ocr_enabled=False,  # les PDF de test ont une couche texte
         on_event=events.append,
     )
     stats = scan.scan(pdf_tree)
@@ -58,9 +55,7 @@ def test_rescan_is_incremental(pdf_tree: Path, tmp_path: Path) -> None:
         return ScanService(
             crawler=FileCrawlerImpl(),
             extractor=CountingExtractor(),
-            ocr=TesseractOcr(),
             index=index,
-            ocr_enabled=False,
         )
 
     make_scan().scan(pdf_tree)

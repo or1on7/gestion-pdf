@@ -20,7 +20,6 @@ class ExtractedPdf:
     created_meta: str | None
     modified_meta: str | None
     encrypted: bool
-    needs_ocr: bool
     thumbnail: bytes | None = None  # PNG de la 1ʳᵉ page
 
 
@@ -34,12 +33,6 @@ class PdfExtractor(Protocol):
     """Extraction du contenu d'un PDF."""
 
     def extract(self, path: Path, passwords: list[str] | None = None) -> ExtractedPdf: ...
-
-
-class OcrEngine(Protocol):
-    """OCR d'une page de PDF."""
-
-    def ocr_page(self, path: Path, page_number: int, languages: str) -> str: ...
 
 
 class DocumentIndex(Protocol):

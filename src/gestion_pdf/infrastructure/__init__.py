@@ -1,1 +1,1 @@
-"""Couche infrastructure : PDF, OCR, persistance, classification concrète."""
+"""Couche infrastructure : PDF, persistance, classification concrète."""

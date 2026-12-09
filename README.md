@@ -27,8 +27,8 @@ scripts/check-image-freshness.sh          # vérifie si l'image de dev est à jo
 scripts/check-image-freshness.sh --update # met à jour l'image si obsolète
 ```
 
-L'image (`Containerfile`, Ubuntu 24.04) embarque Python 3.12, PyMuPDF, Tesseract
-(fra + eng), PySide6, appimagetool, xvfb. Le dépôt est monté sur `/workspace`
+L'image (`Containerfile`, Ubuntu 24.04) embarque Python 3.12, PyMuPDF,
+PySide6, appimagetool, xvfb (pas d'OCR : PDF texte uniquement). Le dépôt est monté sur `/workspace`
 (`--userns=keep-id` au `run`) : on édite sur l'hôte, on exécute dans le conteneur.
 
 ## Livrables
@@ -41,7 +41,7 @@ L'image (`Containerfile`, Ubuntu 24.04) embarque Python 3.12, PyMuPDF, Tesseract
 CI : `.github/workflows/build.yml` :
 - à chaque **push/PR** : tests + lint + build, artefacts téléchargeables (AppImage + ZIP Windows) ;
 - à chaque **tag `v*`** : release GitHub automatique avec `gestion-pdf-x86_64.AppImage`,
-  `gestion-pdf-windows-x64.zip` et leurs `.sha256` (le ZIP Windows embarque Tesseract).
+  `gestion-pdf-windows-x64.zip` et leurs `.sha256`
 
 Le ZIP Windows est construit sur un runner `windows-latest` (PyInstaller ne se
 cross-compile pas depuis Linux). Voir `docs/04-workflow-git-github.md` §5.
@@ -62,9 +62,9 @@ cross-compile pas depuis Linux). Voir `docs/04-workflow-git-github.md` §5.
 
 ## Stack
 
-Python 3.12+ · PySide6 (GUI) · PyMuPDF (extraction PDF, `import pymupdf`) ·
-Tesseract 5 (OCR) · SQLite FTS5 (index/recherche) · règles YAML + embeddings
-locaux (classification) · PyInstaller + appimagetool (packaging).
+Python 3.12+ · PySide6 (GUI) · PyMuPDF (extraction PDF texte, `import pymupdf`) ·
+SQLite FTS5 (index/recherche) · règles YAML (classification) · PyInstaller +
+appimagetool (packaging). **PDF texte uniquement — pas d'OCR** (hors périmètre).
 
 ## Licence
 

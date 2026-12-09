@@ -43,8 +43,8 @@ Logiciel multi-plateforme avec GUI permettant de :
 | ID | Exigence | Priorité |
 |----|----------|----------|
 | F-EXT-01 | Extraire le texte de la couche texte native des PDF. | Must |
-| F-EXT-02 | Détecter les PDF « scannés » (image sans couche texte) et déclencher l'OCR. | Must |
-| F-EXT-03 | OCR multilingue configurable (français + anglais par défaut), avec option « OCR seulement si nécessaire ». | Must |
+| F-EXT-02 | ~~Détecter les PDF « scannés » et déclencher l'OCR.~~ **Hors périmètre (déc. 2026) : PDF texte uniquement, pas d'OCR.** | — |
+| F-EXT-03 | ~~OCR multilingue configurable.~~ **Hors périmètre.** | — |
 | F-EXT-04 | Extraire les métadonnées (titre, auteur, sujet, dates de création/modification, nombre de pages, producteur). | Must |
 | F-EXT-05 | Extraire la **première page en vignette** pour l'aperçu visuel dans la GUI. | Should |
 | F-EXT-06 | Gérer les PDF protégés par mot de passe : tentative avec liste de mots de passe utilisateur, sinon marquer « verrouillé » sans échouer le scan. | Should |
@@ -99,7 +99,7 @@ Logiciel multi-plateforme avec GUI permettant de :
 | ID | Critère | Cible |
 |----|---------|-------|
 | NF-PERF-01 | Extraction couche texte | ≥ 50 pages/seconde sur machine standard (SSD, 8 cœurs) |
-| NF-PERF-02 | OCR | ≥ 2 pages/seconde en français, parallélisé sur les cœurs disponibles |
+| NF-PERF-02 | ~~OCR~~ | hors périmètre |
 | NF-PERF-03 | Indexation | 10 000 PDF « texte » indexés en < 5 min ; recherche < 200 ms sur 100 000 documents |
 | NF-PERF-04 | Mémoire | < 1 Go de RAM pour 10 000 documents indexés ; traitement par lots avec libération explicite |
 | NF-PERF-05 | GUI réactive | aucune opération bloquante sur le thread UI ; toutes les tâches longues en worker avec annulation |
@@ -110,7 +110,7 @@ Logiciel multi-plateforme avec GUI permettant de :
 |----|---------|
 | NF-PORT-01 | Un seul code source Python, fonctionne tel quel sur Linux et Windows (paths via `pathlib`, séparateurs gérés, encodages UTF-8 explicites). |
 | NF-PORT-02 | **Livrable Linux : AppImage** `gestion-pdf-x86_64.AppImage` (construit avec `appimagetool`), exécutable sans installation, testé sur Ubuntu 22.04/24.04, Debian 12, Fedora 40. |
-| NF-PORT-03 | AppImage embarque toutes les dépendances natives : Python embarqué, bibliothèques PDF/OCR (MuPDF, Tesseract + données `fra`/`eng`, Poppler si utilisé), Qt. Aucune dépendance système requise hormis FUSE (mode `--appimage-extract-and-run` comme repli). |
+| NF-PORT-03 | AppImage embarque toutes les dépendances natives : Python embarqué, bibliothèques PDF (MuPDF, Poppler si utilisé), Qt. (OCR/Tesseract hors périmètre depuis déc. 2026.) Aucune dépendance système requise hormis FUSE (mode `--appimage-extract-and-run` comme repli). |
 | NF-PORT-04 | Livrable Windows : **ZIP portable** (mode principal : dossier autonome PyInstaller `--onedir` zippé, exécutable sans installation ni droits admin) + installateur Inno Setup optionnel ; testé sur Windows 10/11. |
 | NF-PORT-05 | Signatures/attestations : checksums SHA-256 publiés ; AppImage signé si possible. |
 
@@ -132,7 +132,7 @@ Logiciel multi-plateforme avec GUI permettant de :
 | NF-ROB-02 | Journal applicatif structuré (niveaux debug/info/warning/error), rotation, exportable. |
 | NF-ROB-03 | GUI accessible (contraste WCAG AA, navigation clavier, lecteur d'écran), thème clair/sombre, langue FR/EN. |
 | NF-ROB-04 | Reprise sur erreur : un scan interrompu reprend là où il s'est arrêté. |
-| NF-USE-01 | Premier lancement guidé (assistant : choisir le dossier, la langue OCR, les sujets à détecter). |
+| NF-USE-01 | Premier lancement guidé (assistant : choisir le dossier, les sujets à détecter). |
 | NF-USE-02 | Raccourcis clavier pour les actions fréquentes (scan, recherche, appliquer renommage). |
 
 ---
@@ -151,8 +151,8 @@ Logiciel multi-plateforme avec GUI permettant de :
 │  Couche Domaine : entités                   │  ← PdfDocument, SearchHit, TopicLabel,
 │  (pur Python, testable sans GUI)             │    RenameProposal, ScanJob
 ├─────────────────────────────────────────────┤
-│  Couche Infrastructure :                     │  ← extracteur PDF (MuPDF), OCR
-│  PDF/OCR, persistance (SQLite FTS5),        │    (Tesseract), classification,
+│  Couche Infrastructure :                     │  ← extracteur PDF (MuPDF),
+│  persistance (SQLite FTS5),                  │    classification,
 │  classification, système de fichiers        │    stockage config (TOML)
 └─────────────────────────────────────────────┘
 ```
@@ -166,7 +166,7 @@ Logiciel multi-plateforme avec GUI permettant de :
 ### 4.2 Flux des trois fonctionnalités
 
 ```
-Scan : Dossier ──► Crawler ──► Extracteur texte ──► (si vide) OCR ──► Index SQLite (FTS5)
+Scan : Dossier ──► Crawler ──► Extracteur texte ──► Index SQLite (FTS5)
                                                     │                     │
                                               Métadonnées + hash      Recherche mot-clé ──► résultats + extraits
                                                     │                     │
@@ -178,9 +178,8 @@ Scan : Dossier ──► Crawler ──► Extracteur texte ──► (si vide) 
 
 ### 4.3 Concurrence
 
-- Pool de workers (taille = `min(cœurs, 8)`) pour l'extraction/OCR/classification.
+- Pool de workers (taille = `min(cœurs, 8)`) pour l'extraction/classification.
 - File d'indexation avec lots (batch) et commit SQLite par lot de 500 documents.
-- L'OCR, plus coûteux, est lancé en tâche de fond séparée avec file dédiée et priorité basse.
 
 ---
 
@@ -188,9 +187,9 @@ Scan : Dossier ──► Crawler ──► Extracteur texte ──► (si vide) 
 
 | Couche | Choix | Justification |
 |--------|-------|---------------|
-| Langage | **Python 3.12+** | écosystème PDF/OCR/NLP riche, packaging mature, courbe d'apprentissage faible, AppImage bien supporté |
+| Langage | **Python 3.12+** | écosystème PDF/NLP riche, packaging mature, courbe d'apprentissage faible, AppImage bien supporté |
 | Extraction PDF | **PyMuPDF (MuPDF)** | rapide, licence AGPL (ou commerciale), gère PDF chiffrés/corrompus, rendu vignettes |
-| OCR | **Tesseract 5** embarqué + `pytesseract` | standard de fait, langues `fra`/`eng` embarquées dans l'AppImage |
+| OCR | **aucun** (hors périmètre, déc. 2026 — PDF texte uniquement) | — |
 | Index / recherche | **SQLite + FTS5** (via `sqlite3` stdlib) | zéro dépendance serveur, recherche plein texte native, insensible casse/accents via tokenizer unicode61 + `remove_diacritics` |
 | Classification | **Règles (YAML) + embeddings locaux** (`sentence-transformers` all-MiniLM-L6-v2, ~80 Mo, CPU) ou zero-shot léger ; repli 100 % règles si modèle absent | fonctionne hors-ligne, CPU uniquement, suffisant pour des catégories documentaires |
 | GUI | **PySide6 (Qt for Python, LGPL)** | widgets natifs, thèmes, accessible, PyInstaller/AppImage bien supportés |
@@ -200,7 +199,7 @@ Scan : Dossier ──► Crawler ──► Extracteur texte ──► (si vide) 
 | Build/CI | **GitHub Actions** : matrice linux/windows, tests, génération AppImage + ZIP, publication des checksums | reproductibilité |
 | Environnement de dev | **Podman** (conteneur reproductible, voir §10.1) | même environnement pour tous les développeurs, sans rien installer sur le poste |
 
-**Alternatives écartées (et pourquoi)** : Electron/Tauri (trop lourd pour du traitement local intensif, AppImage moins naturel) ; Rust (excellent perf mais écosystème OCR/embeddings moins direct, délai de dev plus long) ; LLM cloud (exclu par le critère confidentialité).
+**Alternatives écartées (et pourquoi)** : Electron/Tauri (trop lourd pour du traitement local intensif, AppImage moins naturel) ; Rust (excellent perf mais écosystème PDF moins direct, délai de dev plus long) ; LLM cloud (exclu par le critère confidentialité).
 
 ---
 
@@ -307,7 +306,7 @@ sélection. Capture d'écran de validation : GUI rendue offscreen dans le conten
 |----|---------|
 | PKG-01 | Structure AppDir standard : `AppRun`, `*.desktop`, icône 256 px, `usr/bin/`, `usr/lib/`, `usr/share/`. |
 | PKG-02 | `AppRun` = binaire PyInstaller (ou script lançant le binaire embarqué) ; support `--appimage-extract-and-run` automatique. |
-| PKG-03 | Binaires natifs embarqués et patchés (`patchelf`) : `libmupdf`, `libtesseract`, `liblept`, `libpoppler` (si utilisé), Qt6, Python embarqué, `tessdata/fra.traineddata` + `eng.traineddata`, modèle d'embeddings (dans `usr/share/gestion-pdf/models/`). |
+| PKG-03 | Binaires natifs embarqués et patchés (`patchelf`) : `libmupdf`, Qt6, Python embarqué, modèle d'embeddings optionnel (dans `usr/share/gestion-pdf/models/`). Plus de Tesseract/tessdata (OCR hors périmètre). |
 | PKG-04 | AppImage de type 2 (`gestion-pdf-x86_64.AppImage`), généré par `appimagetool` en CI, testé en conteneur propre (pas de libs système requises hormis FUSE/libc de base). |
 | PKG-05 | Taille cible < 250 Mo (modèle ML léger obligatoire). |
 | PKG-06 | `desktop file` conforme (Name, Exec, Icon, Categories=Office;Utility;, MimeType=application/pdf). |
@@ -316,14 +315,14 @@ sélection. Capture d'écran de validation : GUI rendue offscreen dans le conten
 | PKG-09 | **Livrable Windows : `gestion-pdf-windows-x64.zip`** — dossier PyInstaller `--onedir` complet zippé (`gestion-pdf.exe` à la racine), aucune installation requise, aucune dépendance système (pas de Python, pas de VC++ redistribuable installable séparément : PyInstaller embarque le runtime). Test : dézipper sur Windows 10/11 nue et lancer. | Must |
 | PKG-10 | Le ZIP Windows est produit par la CI sur un runner `windows-latest` (PyInstaller ne se cross-compile pas depuis Linux de façon fiable) ; l'AppImage est produit dans le conteneur Podman Linux. | Must |
 
-**Build reproductible** : `Containerfile` (Ubuntu 24.04) construit et exécuté avec **Podman** (voir §10.1) : Python 3.12, appimagetool, tesseract + `fra`/`eng`, Qt6, patchelf, toutes les libs natives ; la CI construit dedans pour garantir l'isolation.
+**Build reproductible** : `Containerfile` (Ubuntu 24.04) construit et exécuté avec **Podman** (voir §10.1) : Python 3.12, appimagetool, Qt6, patchelf, toutes les libs natives (pas d'OCR) ; la CI construit dedans pour garantir l'isolation.
 
 ### 10.1 Environnement de développement conteneurisé (Podman)
 
 | ID | Critère |
 |----|---------|
 | DEV-01 | Tout le développement, les tests et le build Linux se font **dans un conteneur Podman** défini par `Containerfile` à la racine du dépôt : aucun outil installé sur le poste du développeur (hors Podman et un éditeur). |
-| DEV-02 | Image basée sur Ubuntu 24.04, avec Python 3.12 (deadsnakes ou image `python:3.12`), pip, `appimagetool`, `tesseract-ocr` + `tesseract-ocr-fra`/`-eng`, libs Qt6, `patchelf`, `wget`, `fuse`, `desktop-file-utils`. |
+| DEV-02 | Image basée sur Ubuntu 24.04, avec Python 3.12 (deadsnakes ou image `python:3.12`), pip, `appimagetool`, libs Qt6, `patchelf`, `wget`, `fuse`, `desktop-file-utils`. |
 | DEV-03 | Montage du dépôt en volume (`-v $PWD:/workspace:Z`) pour éditer le code depuis l'hôte tout en exécutant dans le conteneur ; UID/GID propagés via `--userns=keep-id` pour éviter les fichiers `root` sur l'hôte. |
 | DEV-04 | Scripts d'enveloppe à la racine : `scripts/dev-shell.sh` (shell interactif dans le conteneur), `scripts/test.sh` (pytest), `scripts/build-appimage.sh` (build AppImage → `dist/`), `scripts/lint.sh` (ruff + mypy). |
 | DEV-05 | Build de l'image en rootless (`podman build`, mapping automatique via `/etc/subuid` — note : `--userns=keep-id` n'est pas accepté par `podman build` 4.x, il s'applique au `podman run`) ; pas besoin de droits root sur l'hôte. ✅ validé en pratique (Podman 4.9.3). |
@@ -356,7 +355,7 @@ gestion-pdf/
 ├── src/gestion_pdf/
 │   ├── domain/          # entités pures (entities, events, errors) — mypy strict
 │   ├── application/     # ports (Protocols) + services (scan, search, classify, rename)
-│   ├── infrastructure/  # fs/crawler, pdf/mupdf_extractor, ocr/tesseract_ocr,
+│   ├── infrastructure/  # fs/crawler, pdf/mupdf_extractor,
 │   │                    # db/sqlite_index (FTS5), classifier/rules_classifier
 │   ├── gui/             # PySide6 (app.py, main_window.py)
 │   ├── config.py        # chargement TOML/YAML (profil utilisateur multi-OS)
@@ -377,8 +376,7 @@ gestion-pdf/
   incrémental, **OCR de bout en bout**, GUI)
 - `scripts/lint.sh` : ruff + format + mypy strict : 0 erreur (27 fichiers)
 - `scripts/build-appimage.sh` : **AppImage produit dans le conteneur Podman**
-  (`dist/gestion-pdf-x86_64.AppImage`, **188 Mo** < cible 250 Mo) avec tesseract,
-  tessdata fra/eng/osd et taxonomie embarqués
+  (`dist/gestion-pdf-x86_64.AppImage`, **188 Mo** < cible 250 Mo) avec taxonomie embarquée (sans OCR, déc. 2026 : ~150 Mo attendus)
 - Smoke test sur l'hôte (`--appimage-extract-and-run`) : `--version`, scan 3 PDF
   (dont 1 scanné → OCR OK, `ocr=1`), recherche « facture » retrouve le PDF texte
   **et** le PDF scanné, classification Facture 100 %/Mémo 100 %/Facture 68 % (OCR),
@@ -420,7 +418,7 @@ gestion-pdf/
 |-------|---------|------------------|
 | V0 | squelette projet, domaine + extracteur MuPDF + index FTS5 + tests fixtures | 2 sem. |
 | V1 | scan + recherche mot-clé + GUI minimale (PySide6) + CLI de secours | 3 sem. |
-| V2 | OCR Tesseract intégré + reprise de scan + vignettes | 2 sem. |
+| V2 | reprise de scan + vignettes (OCR écarté, déc. 2026) | 2 sem. |
 | V3 | classification par sujet (règles + embeddings) + taxonomie YAML | 3 sem. |
 | V4 | propositions de renommage + dry-run + journal d'annulation + conflits | 2 sem. |
 | V5 | packaging AppImage + installeur Windows + CI + perf + doc utilisateur | 2 sem. |

@@ -10,5 +10,4 @@ def test_version():
 def test_infrastructure_imports():
     import pymupdf  # noqa: F401  (remplace l'alias déprécié `fitz`)
     import PySide6  # noqa: F401
-    import pytesseract  # noqa: F401
     import yaml  # noqa: F401

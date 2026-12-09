@@ -42,8 +42,6 @@ class AppConfig:
 
     db_path: Path
     topics_path: Path
-    ocr_languages: str = "fra+eng"
-    ocr_enabled: bool = True
     min_confidence: float = 0.5
     rename_pattern: str = "{date}_{sujet}_{emetteur}_{numero}"
     excludes: set[str] = field(default_factory=lambda: {".git", "node_modules", "__pycache__"})
@@ -70,14 +68,11 @@ class AppConfig:
                 data = tomllib.load(f)
 
         scan = cast(dict[str, Any], data.get("scan", {}))
-        ocr = cast(dict[str, Any], data.get("ocr", {}))
         rename = cast(dict[str, Any], data.get("rename", {}))
         general = cast(dict[str, Any], data.get("general", {}))
         return cls(
             db_path=Path(str(general.get("db_path", cfg_dir / "index.db"))),
             topics_path=user_topics,
-            ocr_languages=str(ocr.get("languages", "fra+eng")),
-            ocr_enabled=bool(ocr.get("enabled", True)),
             min_confidence=float(rename.get("min_confidence", 0.5)),
             rename_pattern=str(rename.get("pattern", "{date}_{sujet}_{emetteur}_{numero}")),
             excludes=set(

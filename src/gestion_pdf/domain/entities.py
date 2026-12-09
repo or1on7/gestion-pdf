@@ -35,7 +35,6 @@ class PdfDocument:
     pages: int = 0
     status: DocumentStatus = DocumentStatus.OK
     encrypted: bool = False
-    ocr_done: bool = False
     title_meta: str | None = None
     author_meta: str | None = None
     created_meta: str | None = None
@@ -85,4 +84,3 @@ class ScanStats:
     processed: int = 0
     errors: int = 0
     locked: int = 0
-    ocr: int = 0

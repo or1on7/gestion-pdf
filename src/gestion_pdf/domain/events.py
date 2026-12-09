@@ -19,7 +19,6 @@ class DocumentProcessed:
     path: Path
     index: int
     total: int
-    ocr: bool = False
 
 
 @dataclass(frozen=True)

@@ -12,7 +12,6 @@ from gestion_pdf.config import AppConfig, default_topics_path
 from gestion_pdf.gui.main_window import MainWindow
 from gestion_pdf.infrastructure.classifier.rules_classifier import RulesClassifier
 from gestion_pdf.infrastructure.fs.crawler import FileCrawlerImpl
-from gestion_pdf.infrastructure.ocr.tesseract_ocr import TesseractOcr
 from gestion_pdf.infrastructure.pdf.mupdf_extractor import MupdfExtractor
 
 
@@ -44,9 +43,7 @@ def test_search_filters_and_thumbnail(qtbot, tmp_path: Path) -> None:
     scan = ScanService(
         crawler=FileCrawlerImpl(),
         extractor=MupdfExtractor(),
-        ocr=TesseractOcr(),
         index=win._index,
-        ocr_enabled=False,
     )
     scan.scan(root)
     ClassifyService(win._index, RulesClassifier(default_topics_path())).classify_all()

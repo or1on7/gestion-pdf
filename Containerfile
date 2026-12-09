@@ -9,10 +9,9 @@ ENV DEBIAN_FRONTEND=noninteractive \
     APPIMAGE_EXTRACT_AND_RUN=1 \
     QT_QPA_PLATFORM=offscreen
 
-# Outils système + dépendances natives (OCR, Qt6, appimagetool)
+# Outils système + dépendances natives (Qt6, appimagetool)
 RUN apt-get update && apt-get install -y --no-install-recommends \
         python3.12 python3.12-venv python3-pip python-is-python3 libpython3.12 \
-        tesseract-ocr tesseract-ocr-fra tesseract-ocr-eng \
         patchelf wget ca-certificates desktop-file-utils file binutils zlib1g git \
         libgl1 libegl1 libxkbcommon0 libdbus-1-3 libfontconfig1 libglib2.0-0 libxcb-cursor0 \
         xvfb xauth \

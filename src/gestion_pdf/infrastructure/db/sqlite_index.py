@@ -20,7 +20,6 @@ CREATE TABLE IF NOT EXISTS documents (
   pages INTEGER DEFAULT 0,
   title_meta TEXT, author_meta TEXT, created_meta TEXT, modified_meta TEXT,
   encrypted INTEGER DEFAULT 0,
-  ocr_done INTEGER DEFAULT 0,
   status TEXT DEFAULT 'ok',
   thumbnail BLOB
 );
@@ -69,15 +68,15 @@ class SqliteIndex:
         with self._conn:
             self._conn.execute(
                 """INSERT INTO documents (path, sha256, size, mtime, pages, title_meta,
-                     author_meta, created_meta, modified_meta, encrypted, ocr_done,
+                     author_meta, created_meta, modified_meta, encrypted,
                      status, thumbnail)
-                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
                    ON CONFLICT(path) DO UPDATE SET
                      sha256=excluded.sha256, size=excluded.size, mtime=excluded.mtime,
                      pages=excluded.pages, title_meta=excluded.title_meta,
                      author_meta=excluded.author_meta, created_meta=excluded.created_meta,
                      modified_meta=excluded.modified_meta, encrypted=excluded.encrypted,
-                     ocr_done=excluded.ocr_done, status=excluded.status,
+                     status=excluded.status,
                      thumbnail=excluded.thumbnail""",
                 (
                     str(doc.path),
@@ -90,7 +89,6 @@ class SqliteIndex:
                     doc.created_meta,
                     doc.modified_meta,
                     int(doc.encrypted),
-                    int(doc.ocr_done),
                     doc.status.value,
                     doc.thumbnail,
                 ),
@@ -125,7 +123,6 @@ class SqliteIndex:
                 pages=row["pages"],
                 status=DocumentStatus(row["status"]),
                 encrypted=bool(row["encrypted"]),
-                ocr_done=bool(row["ocr_done"]),
                 title_meta=row["title_meta"],
                 author_meta=row["author_meta"],
                 created_meta=row["created_meta"],

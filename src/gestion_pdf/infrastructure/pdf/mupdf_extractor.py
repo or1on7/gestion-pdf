@@ -9,8 +9,6 @@ import pymupdf
 from ...application.ports import ExtractedPdf
 from ...domain.errors import PdfExtractionError, PdfLockedError
 
-OCR_TEXT_THRESHOLD = 20  # caractères/page en dessous desquels on suspecte un scan
-
 
 class MupdfExtractor:
     """Extrait texte par page, métadonnées et vignette de la 1ʳᵉ page."""
@@ -34,9 +32,7 @@ class MupdfExtractor:
                 page: pymupdf.Page = doc[i]
                 text_by_page[i + 1] = page.get_text("text")
             meta = doc.metadata or {}
-            total_chars = sum(len(t) for t in text_by_page.values())
             pages = doc.page_count
-            needs_ocr = pages > 0 and total_chars / pages < OCR_TEXT_THRESHOLD
             thumbnail: bytes | None = None
             if pages > 0:
                 pix = doc[0].get_pixmap(dpi=40)
@@ -49,7 +45,6 @@ class MupdfExtractor:
                 created_meta=meta.get("creationDate") or None,
                 modified_meta=meta.get("modDate") or None,
                 encrypted=doc.needs_pass,
-                needs_ocr=needs_ocr,
                 thumbnail=thumbnail,
             )
         except (PdfLockedError, PdfExtractionError):

@@ -18,7 +18,6 @@ from .domain.events import DocumentProcessed, ScanEvent
 from .infrastructure.classifier.rules_classifier import RulesClassifier
 from .infrastructure.db.sqlite_index import SqliteIndex
 from .infrastructure.fs.crawler import FileCrawlerImpl
-from .infrastructure.ocr.tesseract_ocr import TesseractOcr
 from .infrastructure.pdf.mupdf_extractor import MupdfExtractor
 
 
@@ -34,10 +33,7 @@ def _build_services(
     scan = ScanService(
         crawler=crawler,
         extractor=MupdfExtractor(),
-        ocr=TesseractOcr(),
         index=index,
-        ocr_languages=config.ocr_languages,
-        ocr_enabled=config.ocr_enabled,
         passwords=config.passwords,
     )
     search = SearchService(index)
@@ -87,7 +83,7 @@ def main(argv: list[str] | None = None) -> int:
         stats = scan.scan(args.root)
         print(
             f"Total={stats.total} traités={stats.processed} erreurs={stats.errors} "
-            f"verrouillés={stats.locked} ocr={stats.ocr}"
+            f"verrouillés={stats.locked}"
         )
         return 0 if stats.errors == 0 else 1
 

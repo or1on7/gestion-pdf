@@ -1,4 +1,4 @@
-"""Service de scan : parcours → extraction → OCR si besoin → indexation."""
+"""Service de scan : parcours → extraction texte → indexation (PDF texte uniquement)."""
 
 from __future__ import annotations
 
@@ -9,11 +9,9 @@ from pathlib import Path
 from ..domain.entities import DocumentStatus, PdfDocument, ScanStats
 from ..domain.errors import PdfExtractionError, PdfLockedError
 from ..domain.events import DocumentProcessed, ScanError, ScanEvent, ScanFinished, ScanStarted
-from .ports import DocumentIndex, ExtractedPdf, FileCrawler, OcrEngine, PdfExtractor
+from .ports import DocumentIndex, FileCrawler, PdfExtractor
 
 EventCallback = Callable[[ScanEvent], None]
-
-OCR_MIN_CHARS = 50  # en dessous, on considère la page comme « scannée »
 
 
 def sha256_of(path: Path) -> str:
@@ -25,25 +23,19 @@ def sha256_of(path: Path) -> str:
 
 
 class ScanService:
-    """Orchestre le scan d'une arborescence de PDF (100 % local)."""
+    """Orchestre le scan d'une arborescence de PDF (100 % local, sans OCR)."""
 
     def __init__(
         self,
         crawler: FileCrawler,
         extractor: PdfExtractor,
-        ocr: OcrEngine,
         index: DocumentIndex,
-        ocr_languages: str = "fra+eng",
-        ocr_enabled: bool = True,
         passwords: list[str] | None = None,
         on_event: EventCallback | None = None,
     ) -> None:
         self._crawler = crawler
         self._extractor = extractor
-        self._ocr = ocr
         self._index = index
-        self._ocr_languages = ocr_languages
-        self._ocr_enabled = ocr_enabled
         self._passwords = passwords or []
         self._on_event = on_event
         self._cancelled = False
@@ -70,7 +62,7 @@ class ScanService:
             digest = sha256_of(path)
             if digest and digest == self._index.file_hash(path) and self._index.has_text(path):
                 stats.processed += 1
-                self._emit(DocumentProcessed(path=path, index=i, total=stats.total, ocr=False))
+                self._emit(DocumentProcessed(path=path, index=i, total=stats.total))
                 continue
             doc = self._process(path, digest)
             stats.processed += 1
@@ -78,10 +70,8 @@ class ScanService:
                 stats.errors += 1
             elif doc.status is DocumentStatus.LOCKED:
                 stats.locked += 1
-            if doc.ocr_done:
-                stats.ocr += 1
             self._index.upsert_document(doc)
-            self._emit(DocumentProcessed(path=path, index=i, total=stats.total, ocr=doc.ocr_done))
+            self._emit(DocumentProcessed(path=path, index=i, total=stats.total))
 
         self._emit(ScanFinished(stats=stats))
         return stats
@@ -108,33 +98,4 @@ class ScanService:
         doc.author_meta = extracted.author_meta
         doc.created_meta = extracted.created_meta
         doc.modified_meta = extracted.modified_meta
-
-        total_text = sum(len(t) for t in extracted.text_by_page.values())
-        if extracted.needs_ocr or (
-            self._ocr_enabled and total_text < OCR_MIN_CHARS and doc.pages > 0
-        ):
-            doc.ocr_done = True
-            if self._ocr_enabled:
-                for page_no in range(1, doc.pages + 1):
-                    if not doc.text_by_page.get(page_no):
-                        try:
-                            doc.text_by_page[page_no] = self._ocr.ocr_page(
-                                path, page_no, self._ocr_languages
-                            )
-                        except Exception as exc:  # noqa: BLE001 — l'OCR ne doit jamais bloquer le scan
-                            self._emit(ScanError(path=path, message=f"OCR page {page_no}: {exc}"))
         return doc
-
-
-def extract_to_document(extracted: ExtractedPdf, path: Path) -> PdfDocument:
-    """Helper de test : convertit une extraction en PdfDocument."""
-    return PdfDocument(
-        path=path,
-        pages=extracted.pages,
-        text_by_page=extracted.text_by_page,
-        title_meta=extracted.title_meta,
-        author_meta=extracted.author_meta,
-        created_meta=extracted.created_meta,
-        modified_meta=extracted.modified_meta,
-        encrypted=extracted.encrypted,
-    )

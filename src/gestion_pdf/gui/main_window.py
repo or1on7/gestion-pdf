@@ -43,7 +43,6 @@ from ..domain.events import DocumentProcessed, ScanEvent, ScanStarted
 from ..infrastructure.classifier.rules_classifier import RulesClassifier
 from ..infrastructure.db.sqlite_index import SqliteIndex
 from ..infrastructure.fs.crawler import FileCrawlerImpl
-from ..infrastructure.ocr.tesseract_ocr import TesseractOcr
 from ..infrastructure.pdf.mupdf_extractor import MupdfExtractor
 
 RESULT_COLUMNS = ["Aperçu", "Nom", "Chemin", "Sujet", "Confiance", "Extrait"]
@@ -203,10 +202,7 @@ class MainWindow(QMainWindow):
         self._scan_service = ScanService(
             crawler=crawler,
             extractor=MupdfExtractor(),
-            ocr=TesseractOcr(),
             index=self._index,
-            ocr_languages=self._config.ocr_languages,
-            ocr_enabled=self._config.ocr_enabled,
             passwords=self._config.passwords,
         )
         self._search_service = SearchService(self._index)
@@ -238,7 +234,7 @@ class MainWindow(QMainWindow):
             self.tree.clear()
             self.tree.addTopLevelItem(QTreeWidgetItem(self.tree, [str(event.root)]))
         elif isinstance(event, DocumentProcessed):
-            item = QTreeWidgetItem([f"{event.path.name} ({'OCR' if event.ocr else 'texte'})"])
+            item = QTreeWidgetItem([event.path.name])
             top = self.tree.topLevelItem(0)
             if top is not None:
                 top.addChild(item)
@@ -247,7 +243,7 @@ class MainWindow(QMainWindow):
     def _on_scan_finished(self, stats: ScanStats) -> None:
         self.status.setText(
             f"Scan terminé : {stats.processed}/{stats.total} documents, "
-            f"{stats.errors} erreurs, {stats.locked} verrouillés, {stats.ocr} OCR."
+            f"{stats.errors} erreurs, {stats.locked} verrouillés."
         )
         self._reload_filters()
 
